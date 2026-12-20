@@ -34,10 +34,16 @@ class RedirectWarningsTest(unittest.TestCase):
         self.assertIn("http://example.com/login", warnings[0][1])
 
     def test_host_change_warns(self):
-        chain = ["https://example.com/", "https://www.example.com/"]
+        chain = ["https://example.com/", "https://other.example.net/"]
         warnings = cyber_tools.redirect_warnings(chain)
         self.assertEqual(kinds(chain), ["host"])
-        self.assertIn("example.com → www.example.com", warnings[0][1])
+        self.assertIn("example.com → other.example.net", warnings[0][1])
+
+    def test_www_prefix_alone_is_not_a_host_change(self):
+        chain = ["https://example.com", "https://www.example.com/home"]
+        self.assertEqual(cyber_tools.redirect_warnings(chain), [])
+        chain = ["https://www.example.com/", "https://example.com/home"]
+        self.assertEqual(cyber_tools.redirect_warnings(chain), [])
 
     def test_downgrade_and_host_change_warn_about_both(self):
         chain = ["https://example.com/", "http://other.example.net/"]
