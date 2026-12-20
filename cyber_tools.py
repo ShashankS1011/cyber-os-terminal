@@ -894,12 +894,19 @@ def tool_ssl_inspector(target: str):
 # ============================================================================
 # 6. HTTP SECURITY HEADER & SERVER AUDITOR
 # ============================================================================
+def _norm_host(host: str) -> str:
+    """Host for comparison: lowercase, no trailing dot, no leading "www."."""
+    host = (host or "").lower().rstrip(".")
+    return host[4:] if host.startswith("www.") else host
+
+
 def redirect_warnings(chain: List[str]) -> List[Tuple[str, str]]:
     """Warnings for each redirect hop in `chain` (requested URL first, final URL last).
 
     Returns (kind, message) pairs: "downgrade" when a hop goes from HTTPS to
     plain HTTP, and "host" when a hop lands on a different host than the
-    previous URL. Same-host hops and HTTP-to-HTTPS upgrades warn about nothing.
+    previous URL. Same-host hops, HTTP-to-HTTPS upgrades, and hops that only
+    add or drop a leading "www." warn about nothing.
     """
     warnings = []
     for prev_url, next_url in zip(chain, chain[1:]):
@@ -911,7 +918,7 @@ def redirect_warnings(chain: List[str]) -> List[Tuple[str, str]]:
             )
         prev_host = (prev.hostname or "").lower().rstrip(".")
         next_host = (nxt.hostname or "").lower().rstrip(".")
-        if prev_host and next_host and prev_host != next_host:
+        if prev_host and next_host and _norm_host(prev_host) != _norm_host(next_host):
             warnings.append(
                 ("host", f"Redirect changed host: {prev_host} → {next_host} ({next_url})")
             )
